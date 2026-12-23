@@ -1,0 +1,95 @@
+# Báo cáo Phân tích Chi tiết (Findings)
+
+**Bộ dữ liệu:** LendingClub (1.345.310 khoản vay đã kết thúc - Fully Paid & Charged Off)
+**Tỷ lệ vỡ nợ chung (Baseline):** 19,96%
+
+---
+
+## Phần 1: Phân tích Mô tả (Điều gì đã xảy ra?)
+(Lưu ý chung: Các phân tích đơn biến dưới đây về DTI, Thu nhập, Mục đích vay và Khu vực đều chưa kiểm soát biến Hạng tín dụng (Grade). Khi đưa vào khuyến nghị, cần hiểu rằng đây là các yếu tố tương quan, chưa hẳn là quan hệ nhân quả độc lập).
+### 1. Hạng tín dụng (Grade) - Yếu tố phân biệt rủi ro mạnh nhất
+Tỷ lệ vỡ nợ tăng đơn điệu và cực kỳ rõ rệt từ hạng A đến hạng G:
+*   **Hạng A:** 6,0%
+*   **Hạng G:** 49,9%
+*   **Insight:** Hạng G có tỷ lệ vỡ nợ cao gấp **~8 lần** so với hạng A.
+
+### 2. Kỳ hạn vay (Term) Đã kiểm soát biến Hạng tín dụng
+Kỳ hạn dài tiềm ẩn rủi ro lớn hơn nhiều: 
+*   Kỳ hạn 36 tháng: 16,0%
+*   Kỳ hạn 60 tháng: 32,5%
+*   **Insight:** Vay 60 tháng có tỷ lệ vỡ nợ **gấp đôi** vay 36 tháng. Đây là chênh lệch lớn nhất trong các yếu tố đơn lẻ.
+Lưu ý cực kỳ quan trọng: Khi kiểm soát trong cùng một hạng tín dụng, tỷ lệ vỡ nợ của kỳ hạn 60 tháng chỉ còn cao hơn 36 tháng khoảng 1,3 - 1,5 lần. Nguyên nhân chính là do các khoản vay 60 tháng thường tập trung ở các hạng tín dụng thấp (rủi ro cao). Kỳ hạn không phải là nguyên nhân cốt lõi, mà là biến gây nhiễu.
+### 3. Thu nhập hàng năm (Annual Income)
+Thu nhập càng thấp, rủi ro vỡ nợ càng cao:
+*   Dưới 30k: 24,4%
+*   30k - 60k: 22,2%
+*   60k - 100k: 19,4%
+*   Trên 100k: 15,9%
+
+### 4. Mục đích vay (Purpose)
+*   **Rủi ro nhất:** `small_business` (29,7%).
+*   **An toàn nhất:** `car` (14,7%) và `credit_card` (16,9%).
+*   **Lưu ý về quy mô:** `debt_consolidation` (Gộp nợ) chiếm tới **~58%** tổng danh mục (780.000 khoản) với tỷ lệ vỡ nợ 21,2%.
+
+### 5. Yếu tố nhân khẩu học & Khu vực
+*   **Kinh nghiệm làm việc (emp_length):** Nhóm bị thiếu dữ liệu (Unknown) có tỷ lệ vỡ nợ lên tới 26,9%, cao hơn hẳn nhóm có dữ liệu (19,5%). Do đó, việc giữ lại nhóm "Unknown" là hợp lý thay vì xóa bỏ.
+*   **Khu vực địa lý:** Các bang rủi ro nhất đều tập trung ở miền Nam: Mississippi (MS - 26,1%), Arkansas (AR), Alabama (AL), Oklahoma (OK), Louisiana (LA).
+
+---
+
+## Phần 2: Phân tích Chẩn đoán (Tại sao lại vỡ nợ?)
+
+### 1. Sự tương tác giữa DTI và Grade (Ma trận rủi ro)
+*   Nhìn chung, DTI (Tỷ lệ nợ trên thu nhập) cao làm tăng rủi ro ở **mọi hạng tín dụng**.
+*   Nhóm DTI >= 30 có tỷ lệ vỡ nợ 29,2%, so với 14,9% ở nhóm DTI < 10.
+*   **Điểm nóng rủi ro:** Ở hạng F, khi DTI vượt 30, tỷ lệ vỡ nợ nhảy vọt từ 36,8% lên **54,1%**. Điều này cho thấy sự kết hợp giữa "Hạng tín dụng thấp" và "Gánh nặng nợ cao" là công thức của sự đổ vỡ.
+
+### 2. Tổn thất tuyệt đối (Absolute Loss) theo Hạng
+*   Xét riêng các khoản vay đã vỡ nợ (Charged Off), tổng số tiền vay trừ đi tổng đã thu hồi:
+    *   **Hạng C gây tổn thất tuyệt đối lớn nhất (~598 triệu USD).**
+    *   Hạng D đứng thứ hai (~460 triệu USD).
+*   **Lý do:** Dù hạng C có tỷ lệ vỡ nợ thấp hơn hạng E, F, G, nhưng số lượng khoản vay của hạng C lại khổng lồ.
+
+---
+
+## Phần 3: Lợi nhuận ròng theo hạng tín dụng
+
+*Công thức: (Tổng đã thanh toán − Tổng tiền vay) / Tổng tiền vay. Là tổng lợi nhuận cả vòng đời khoản vay, chưa trừ chi phí vốn và chi phí vận hành, chưa quy về năm.*
+
+### Phương pháp: vì sao chỉ dùng cohort 2012-2013
+Bộ dữ liệu chỉ chứa khoản vay đã kết thúc và dừng ở cuối 2018, nên khoản vay từ 2015 trở đi bị cắt cụt:
+những khoản còn đang trả bình thường bị loại, chỉ còn khoản trả sớm (ít lãi) hoặc vỡ nợ sớm.
+Tính trên toàn bộ dữ liệu, hạng E-G cho kết quả lỗ (−1,4% đến −8,8%), nhưng đó là thiên lệch dữ liệu.
+Cohort 2012-2013 là nhóm đã đáo hạn đủ cả kỳ hạn 36 và 60 tháng, nên dùng làm nền cho phần này.
+
+| Hạng | Số khoản | Lãi suất TB | Tỷ lệ vỡ nợ | Lợi nhuận ròng |
+|---|---|---|---|---|
+| A | … | 6,7% | 5,7% | +8,1% |
+| B | 62.622 | 11,9% | 11,0% | +11,6% |
+| C | 50.005 | 15,5% | 17,7% | +15,3% |
+| D | 27.889 | 18,6% | 22,7% | +15,4% |
+| E | 12.244 | 21,6% | 29,1% | +19,3% |
+| F | 5.707 | 23,7% | 34,9% | +18,9% |
+| G | 1.124 | 25,3% | 37,3% | +19,3% |
+
+### Kết luận
+- Trong cohort này, lãi suất đã bù đủ rủi ro: mọi hạng đều có lãi, và hạng thấp lãi nhiều hơn hạng cao.
+- Kết luận này **không** có nghĩa là hạng E-G "tốt hơn": rủi ro vỡ nợ cao gấp 6,5 lần hạng A,
+  khối lượng nhỏ (hạng G chỉ 1.124 khoản), và lợi nhuận chưa quy về năm (khoản 60 tháng thu lãi trong thời gian dài hơn).
+- Cohort 2012-2013 rơi vào giai đoạn kinh tế phục hồi, nên chưa chứng minh được kết quả tương tự trong suy thoái.
+### Tách theo kỳ hạn (cohort 2012-2013)
+- Trong cùng một hạng, vay 60 tháng vỡ nợ cao hơn khoảng 1,3-1,5 lần so với 36 tháng.
+  Mức chênh gấp đôi ở toàn danh mục chủ yếu do khoản 60 tháng tập trung ở hạng thấp
+  (67% hạng E, 88% hạng F và 97% hạng G là 60 tháng, so với 2,7% ở hạng A).
+- Quy về năm (ước lượng thô, lợi nhuận ròng chia cho số năm kỳ hạn), lợi nhuận dao động
+  từ ~2,6%/năm (hạng A) đến ~4,5%/năm (hạng E). Mức chênh giữa các hạng nhỏ hơn nhiều so với
+  con số cả vòng đời, trong khi rủi ro vỡ nợ chênh gấp 5 lần.
+- Các ô có dưới 1.000 khoản (G-36 tháng: 39 khoản; A-60 tháng: 770 khoản) không dùng để kết luận.
+
+## Khuyến nghị
+1. Không ngừng giải ngân hạng E-G chỉ dựa trên dữ liệu này; nên định giá lại và giới hạn quy mô,
+   vì rủi ro cao và kết quả có thể kém hơn trong giai đoạn kinh tế xấu.
+2. Thận trọng với tổ hợp kỳ hạn 60 tháng + DTI ≥ 30 + hạng thấp (tỷ lệ vỡ nợ cao nhất).
+3. Phân tích thêm trước khi hành động theo bang hoặc mục đích vay: kiểm soát hạng tín dụng để tách tác động riêng.
+---
+
